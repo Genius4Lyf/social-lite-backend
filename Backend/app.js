@@ -4,6 +4,7 @@ import morgan from "morgan"; // logging
 import User from "./src/models/User.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
+import userRoutes from "./src/routes/userRoutes.js";
 
 // import { protect } from "./src/middleware/authMiddleware.js";
 
@@ -34,6 +35,7 @@ app.use("/api/auth", authRoutes);
 
 // PROFILE ROUTES
 app.use("/api/profile", profileRoutes);
+app.use("/api/users", userRoutes);
 
 // app.get("/api/protected", protect, (req, res) => {
 //   res.json({ message: `Welcome ${req.user.username}, you are authorized!` });
