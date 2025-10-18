@@ -6,6 +6,37 @@ const userSchema = new mongoose.Schema(
     username: { type: String, required: true },
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
+    // Extend the User model to include social profile fields, create endpoints for: Getting user profile data Updating user information (bio, avatar, etc.) Supporting frontend Web & Mobile profile management
+    bio: {
+      type: String,
+      maxlength: 250,
+      trim: true,
+    },
+    avatar: {
+      type: String,
+      default: "",
+    },
+    location: {
+      type: String,
+      trim: true,
+    },
+    website: {
+      type: String,
+      trim: true,
+    },
+    followers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+    following: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "User",
+      },
+    ],
+    // This allows each user to have a profile identity, and relationships with other users for the social layer later.
     verified: { type: Boolean, default: false },
     verificationToken: String,
     resetPasswordToken: String,

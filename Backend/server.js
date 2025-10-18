@@ -1,52 +1,36 @@
 // 1. Import packages
-import express from "express";
-import dotenv from "dotenv";
-import cors from "cors";
-import morgan from "morgan"; // logging
 import connectDB from "./src/config/db.js";
-import User from "./src/models/User.js";
-import authRoutes from "./src/routes/authRoutes.js";
-import { protect } from "./src/middleware/authMiddleware.js";
+import dotenv from "dotenv";
+import app from "./app.js"; // ✅ Import using ESM
 
 // 2. Load environment variables
 dotenv.config();
 
-// 3. Initialize Express
-const app = express();
-
-// 4. Middleware
-app.use(cors()); // enable CORS
-app.use(express.json()); // parse JSON
-app.use(morgan("dev")); // request logging
-
-// 5. Test Route
-app.get("/", (req, res) => {
-  res.send("Social + Messaging Backend is running!");
-});
-
-app.get("/test-db", async (req, res) => {
-  try {
-    const users = await User.find();
-    res.json(users);
-  } catch (err) {
-    res.status(500).json({ message: err.message });
-  }
-});
-
-// AUTH ROUTE
-app.use("/api/auth", authRoutes);
-app.get("/api/protected", protect, (req, res) => {
-  res.json({ message: `Welcome ${req.user.username}, you are authorized!` });
-});
-
-// 6. Error Handling Middleware (catch all)
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({ message: "Something went wrong!" });
+// HANDLING UNCAUGHT EXCEPTION
+process.on("uncaughtException", (err) => {
+  console.log("Unandle Exception... Shutting down");
+  console.log(err.name, err.message);
+  console.log(err);
+  process.exit(1);
 });
 
 connectDB(); // connect to MongoDB
 
 // 7. Start Server
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+const server = app.listen(PORT, () =>
+  console.log(`Server running on port ${PORT}`)
+);
+
+// HANDLING UNHANDLE PROMISE
+process.on("unhandledRejection", (err) => {
+  // If we have an error or problem with the database connection, we should go ahead and shut the application
+  console.log("Unandle Rejection... Shutting down");
+  console.log(err.name, err.message);
+  server.close(() => {
+    process.exit(1); //And so by doing this, by doing server.close, we give the server, basically time to finish all the reques that are still pending or being handled at the time and only after that, the server is then basicall killed, all right?
+  });
+
+  // code 0 = success
+  // code 1 = uncaught exception
+});
