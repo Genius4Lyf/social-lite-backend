@@ -39,8 +39,9 @@ export const createPost = async (req, res) => {
   }
 };
 
-// Get single post
-// GET /api/posts/:id
+// @desc Get a single post by ID
+// @route GET /api/posts/:id
+// @access Public or Private
 export const getPost = async (req, res) => {
   try {
     const post = await Post.findById(req.params.id)
@@ -53,6 +54,22 @@ export const getPost = async (req, res) => {
   } catch (err) {
     console.error("getPost error:", err);
     res.status(500).json({ message: "Server error fetching post." });
+  }
+};
+
+// @desc Get all posts by a specific user
+// @route GET /api/posts/user/:userId
+// @access Public or Private (depending on your privacy logic)
+export const getAllPosts = async (req, res) => {
+  try {
+    const posts = await Post.find({ author: req.params.userId })
+      .populate("author", "firstName lastName username avatar")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json(posts);
+  } catch (err) {
+    console.error("getAllPosts error:", err);
+    res.status(500).json({ message: "Server error fetching user posts" });
   }
 };
 
