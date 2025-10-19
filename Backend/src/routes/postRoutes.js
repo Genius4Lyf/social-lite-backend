@@ -17,6 +17,7 @@ const router = express.Router();
 router.post("/", protect, createPost);
 router.get("/feed", protect, getFeed);
 router.get("/:id", protect, getPost);
+router.get("/user/:userId", protect, getAllPosts);
 router.delete("/:id", protect, deletePost);
 
 router.post("/:id/like", protect, likePost);
