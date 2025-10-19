@@ -5,6 +5,7 @@ import User from "./src/models/User.js";
 import authRoutes from "./src/routes/authRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
 import userRoutes from "./src/routes/userRoutes.js";
+import postRoutes from "./src/routes/postRoutes.js";
 
 // import { protect } from "./src/middleware/authMiddleware.js";
 
@@ -32,10 +33,12 @@ app.get("/test-db", async (req, res) => {
 
 // AUTH ROUTE
 app.use("/api/auth", authRoutes);
-
-// PROFILE ROUTES
+// PROFILE ROUTES=
 app.use("/api/profile", profileRoutes);
+// USER ROUTE
 app.use("/api/users", userRoutes);
+// POST ROUTE
+app.use("/api/posts", postRoutes);
 
 // app.get("/api/protected", protect, (req, res) => {
 //   res.json({ message: `Welcome ${req.user.username}, you are authorized!` });
