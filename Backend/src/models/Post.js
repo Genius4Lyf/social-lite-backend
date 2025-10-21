@@ -31,4 +31,7 @@ const postSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+postSchema.index({ content: "text", tags: "text" });
+postSchema.index({ tags: 1 });
+
 export default mongoose.model("Post", postSchema);

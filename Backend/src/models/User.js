@@ -3,6 +3,16 @@ import bcrypt from "bcrypt";
 
 const userSchema = new mongoose.Schema(
   {
+    role: {
+      type: String,
+      enum: ["FO", "CC", "MDTS", "FE", "FS", "WSS", "ME", "MT"],
+    },
+    segment: {
+      type: String,
+      enum: ["wireline", "testing"],
+      required: true,
+    },
+    fullname: { type: String, required: true },
     username: { type: String, required: true },
     email: { type: String, required: true, unique: true },
     password: { type: String, required: true },
@@ -44,6 +54,10 @@ const userSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+// near top of file, after schema definition and before export
+userSchema.index({ username: 1 });
+userSchema.index({ name: "text", username: "text", bio: "text" }); // text index for fuzzy-ish searches
 
 // Hash password before saving
 userSchema.pre("save", async function (next) {
