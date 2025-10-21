@@ -1,31 +1,47 @@
 import User from "../models/User.js";
+import { createNotification } from "../utils/createNotification.js";
 
 // @desc   Follow a user
 // @route  PUT /api/users/:id/follow
 // @access Private
 export const followUser = async (req, res) => {
-  if (req.user._id.toString() === req.params.id) {
-    return res.status(400).json({ message: "You cannot follow yourself" });
+  try {
+    const userId = req.user._id; // current logged-in user
+    const targetId = req.params.id; // user to follow
+
+    if (String(userId) === String(targetId)) {
+      return res.status(400).json({ message: "You cannot follow yourself" });
+    }
+
+    const targetUser = await User.findById(targetId);
+    const currentUser = await User.findById(userId);
+
+    if (!targetUser) return res.status(404).json({ message: "User not found" });
+
+    // Already following?
+    if (targetUser.followers.includes(userId)) {
+      return res.status(400).json({ message: "Already following this user" });
+    }
+
+    targetUser.followers.push(userId);
+    currentUser.following.push(targetId);
+
+    await targetUser.save();
+    await currentUser.save();
+
+    // 🔔 create notification
+    await createNotification({
+      recipient: targetId,
+      sender: userId,
+      type: "follow",
+      message: `${currentUser.username} started following you.`,
+    });
+
+    res.json({ message: "Followed successfully" });
+  } catch (err) {
+    console.error("followUser error:", err);
+    res.status(500).json({ message: "Server error following user" });
   }
-
-  const userToFollow = await User.findById(req.params.id);
-  const currentUser = await User.findById(req.user._id);
-
-  if (!userToFollow) {
-    return res.status(404).json({ message: "User not found" });
-  }
-
-  if (userToFollow.followers.includes(req.user._id)) {
-    return res.status(400).json({ message: "Already following this user" });
-  }
-
-  userToFollow.followers.push(req.user._id);
-  currentUser.following.push(userToFollow._id);
-
-  await userToFollow.save();
-  await currentUser.save();
-
-  res.status(200).json({ message: "User followed successfully" });
 };
 
 // @desc   Unfollow a user
