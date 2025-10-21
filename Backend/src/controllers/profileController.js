@@ -20,22 +20,57 @@ export const getProfile = async (req, res) => {
 // @access Private
 export const updateProfile = async (req, res) => {
   try {
-    const { name, bio, location, website, avatar } = req.body;
+    const user = await User.findById(req.user._id);
+    if (!user) return res.status(404).json({ message: "User not found" });
 
     const updates = {
-      ...(name && { name }),
-      ...(bio && { bio }),
-      ...(location && { location }),
-      ...(website && { website }),
-      ...(avatar && { avatar }),
+      name: req.body.name,
+      username: req.body.username,
+      bio: req.body.bio,
+      location: req.body.location,
     };
 
-    const user = await User.findByIdAndUpdate(req.user.id, updates, {
-      new: true,
-    }).select("-password");
+    // Helper function to extract public_id from Cloudinary URL
+    const extractPublicId = (url) => {
+      if (!url) return null;
+      const parts = url.split("/");
+      const filename = parts[parts.length - 1];
+      return filename.split(".")[0]; // remove extension
+    };
 
-    res.status(200).json(user);
+    // Handle profile photo update
+    if (req.files?.profilePhoto?.[0]?.path) {
+      if (user.profilePhoto) {
+        const oldPublicId = extractPublicId(user.profilePhoto);
+        if (oldPublicId)
+          await cloudinary.uploader.destroy(
+            `social-lite/profiles/${oldPublicId}`
+          );
+      }
+      updates.profilePhoto = req.files.profilePhoto[0].path;
+    }
+
+    // Handle cover photo update
+    if (req.files?.coverPhoto?.[0]?.path) {
+      if (user.coverPhoto) {
+        const oldPublicId = extractPublicId(user.coverPhoto);
+        if (oldPublicId)
+          await cloudinary.uploader.destroy(
+            `social-lite/profiles/${oldPublicId}`
+          );
+      }
+      updates.coverPhoto = req.files.coverPhoto[0].path;
+    }
+
+    const updatedUser = await User.findByIdAndUpdate(
+      user._id,
+      { $set: updates },
+      { new: true }
+    ).select("-password");
+
+    res.json(updatedUser);
   } catch (err) {
-    res.status(500).json({ message: "Server error" });
+    console.error("updateProfile error:", err);
+    res.status(500).json({ message: "Server error updating profile" });
   }
 };
