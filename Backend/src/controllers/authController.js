@@ -13,7 +13,7 @@ const generateToken = (id) => {
 // @desc Register new user
 // @route POST /api/auth/register
 export const registerUser = async (req, res) => {
-  const { fullname, username, email, password } = req.body;
+  const { fullname, username, email, password, role, segment } = req.body;
 
   try {
     const userExists = await User.findOne({ email });
@@ -21,7 +21,14 @@ export const registerUser = async (req, res) => {
       return res.status(400).json({ message: "User already exists" });
     }
 
-    const user = await User.create({ fullname, username, email, password });
+    const user = await User.create({
+      fullname,
+      username,
+      email,
+      password,
+      role,
+      segment,
+    });
 
     res.status(201).json({
       _id: user._id,
