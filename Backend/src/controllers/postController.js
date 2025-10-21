@@ -1,5 +1,6 @@
 import Post from "../models/Post.js";
 import User from "../models/User.js";
+import { createNotification } from "../utils/createNotification.js";
 
 // Create post
 // POST /api/posts
@@ -15,19 +16,20 @@ export const createPost = async (req, res) => {
       }
     }
 
-    console.log(content, media, tags);
-
     if (!content && (!media || media.length === 0)) {
       return res
         .status(400)
         .json({ message: "Post must have content or media." });
     }
 
+    const user = await User.findById(req.user._id);
+
     const post = new Post({
       author: req.user._id || req.user.id,
       content,
       media,
       tags,
+      segment: user.segment,
     });
 
     const saved = await post.save();
@@ -63,7 +65,7 @@ export const getPost = async (req, res) => {
 export const getAllPosts = async (req, res) => {
   try {
     const posts = await Post.find({ author: req.params.userId })
-      .populate("author", "firstName lastName username avatar")
+      .populate("author", "fullname username avatar")
       .sort({ createdAt: -1 });
 
     res.status(200).json(posts);
@@ -103,19 +105,38 @@ export const deletePost = async (req, res) => {
 export const likePost = async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);
-    if (!post || post.isDeleted)
-      return res.status(404).json({ message: "Post not found" });
+    if (!post) return res.status(404).json({ message: "Post not found" });
 
-    const userId = req.user._id || req.user.id;
-    if (post.likes.includes(userId))
-      return res.status(400).json({ message: "Already liked" });
+    const userId = req.user.id;
 
+    // Check if already liked
+    if (post.likes.includes(userId)) {
+      // Unlike
+      post.likes = post.likes.filter((id) => id.toString() !== userId);
+      await post.save();
+      return res.status(200).json({ message: "Post unliked" });
+    }
+
+    // Like
     post.likes.push(userId);
     await post.save();
-    res.json({ likesCount: post.likes.length });
+
+    // Create notification for the post owner
+    if (post.user.toString() !== userId) {
+      const user = await User.findById(userId);
+      await Notification.create({
+        user: post.user, // receiver
+        sender: userId, // sender
+        message: `${user.fullName || user.username} liked your post.`,
+        type: "like",
+        entityId: post._id,
+      });
+    }
+
+    return res.status(200).json({ message: "Post liked" });
   } catch (err) {
-    console.error("likePost error:", err);
-    res.status(500).json({ message: "Server error liking post." });
+    console.error("Error in likePost:", err);
+    return res.status(500).json({ message: "Server error" });
   }
 };
 
@@ -131,42 +152,67 @@ export const unlikePost = async (req, res) => {
     if (!post.likes.map(String).includes(userId))
       return res.status(400).json({ message: "Not liked yet" });
 
+    // Remove like
     post.likes = post.likes.filter((id) => String(id) !== userId);
     await post.save();
+
+    // 🧹 Delete related "like" notification if it exists
+    await Notification.findOneAndDelete({
+      recipient: post.author,
+      sender: req.user._id,
+      type: "like",
+      entityId: post._id,
+      entityType: "Post",
+    });
+
     res.json({ likesCount: post.likes.length });
   } catch (err) {
     console.error("unlikePost error:", err);
     res.status(500).json({ message: "Server error unliking post." });
   }
 };
-
 // Add comment
 // POST /api/posts/:id/comment
 export const addComment = async (req, res) => {
   try {
+    const userId = req.user._id;
+    const { id: postId } = req.params; // fixed here
     const { text } = req.body;
-    if (!text || !text.trim())
-      return res.status(400).json({ message: "Comment cannot be empty" });
 
-    const post = await Post.findById(req.params.id);
-    if (!post || post.isDeleted)
-      return res.status(404).json({ message: "Post not found" });
+    if (!text || !text.trim()) {
+      return res.status(400).json({ message: "Comment text is required" });
+    }
 
-    const comment = {
-      user: req.user._id || req.user.id,
-      text: text.trim(),
+    const post = await Post.findById(postId).populate("author", "username");
+
+    if (!post) return res.status(404).json({ message: "Post not found" });
+
+    const newComment = {
+      user: userId,
+      text,
+      createdAt: new Date(),
     };
 
-    post.comments.push(comment);
+    post.comments.push(newComment);
     await post.save();
-    const populated = await Post.findById(post._id).populate(
-      "comments.user",
-      "username profilePicture"
-    );
-    res.status(201).json(populated.comments);
+
+    // 🔔 Notify post author (but not if the commenter is the author)
+    await createNotification({
+      recipient: post.author._id,
+      sender: userId,
+      type: "comment",
+      message: `${req.user.username} commented on your post.`,
+      entityId: post._id,
+      entityType: "Post",
+    });
+
+    res.status(201).json({
+      message: "Comment added successfully",
+      comment: newComment,
+    });
   } catch (err) {
     console.error("addComment error:", err);
-    res.status(500).json({ message: "Server error adding comment." });
+    res.status(500).json({ message: "Server error adding comment" });
   }
 };
 

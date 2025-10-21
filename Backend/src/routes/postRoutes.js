@@ -9,6 +9,7 @@ import {
   removeComment,
   getFeed,
   editComment,
+  getAllPosts,
 } from "../controllers/postController.js";
 import { protect } from "../middleware/authMiddleware.js";
 
