@@ -6,6 +6,8 @@ import authRoutes from "./src/routes/authRoutes.js";
 import profileRoutes from "./src/routes/profileRoutes.js";
 import userRoutes from "./src/routes/userRoutes.js";
 import postRoutes from "./src/routes/postRoutes.js";
+import searchRoutes from "./src/routes/searchRoutes.js";
+import notificationRoutes from "./src/routes/notificationRoutes.js";
 
 // import { protect } from "./src/middleware/authMiddleware.js";
 
@@ -39,6 +41,10 @@ app.use("/api/profile", profileRoutes);
 app.use("/api/users", userRoutes);
 // POST ROUTE
 app.use("/api/posts", postRoutes);
+// SEARCH ROUTES
+app.use("/api/search", searchRoutes);
+// NOTIFICATION ROUTES
+app.use("/api/notifications", notificationRoutes);
 
 // app.get("/api/protected", protect, (req, res) => {
 //   res.json({ message: `Welcome ${req.user.username}, you are authorized!` });
