@@ -14,6 +14,8 @@ import notificationRoutes from "./src/routes/notificationRoutes.js";
 // 3. Initialize Express
 const app = express();
 
+app.set("trust proxy", 1); // Trust first proxy (usually enough for Render or Heroku)
+
 // 4. Middleware
 app.use(cors()); // enable CORS
 app.use(express.json()); // parse JSON
